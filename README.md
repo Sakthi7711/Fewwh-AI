@@ -1,4 +1,6 @@
-# Fewwh – Personal AI Agent
+# Fewwh AI – Personal AI Agent
+
+> Building a personal AI agent from scratch, one step at a time.
 
 ## 1. Project Vision
 
@@ -6,15 +8,26 @@ Fewwh is a personal AI agent designed to help people manage their everyday lives
 
 The goal is to build an AI assistant that goes beyond answering questions. It should understand user needs, remember important information, organise tasks and eventually perform useful actions independently.
 
-I'm developing this project step by step to understand how real-world AI applications are designed and implemented.
+This project is being developed step by step while learning Python, Generative AI, LLMs, AI agents and database management.
+
+### Technologies
+
+- Python
+- Google Gemini API
+- PostgreSQL
+- SQL
+- python-dotenv
+- Git and GitHub
 
 ---
 
-# 2. Development Journey
+# 2. Project Setup
 
-## Stage 1 – Python Project Setup
+## Step 1: Creating the project
 
-### Project Structure
+We started by creating a project directory named `fewwwh`.
+
+### Project structure
 
 ```text
 fewwwh/
@@ -29,6 +42,7 @@ fewwwh/
 ├── memory/
 ├── tools/
 ├── venv/
+│
 ├── .env
 ├── .gitignore
 └── requirements.txt
@@ -36,9 +50,12 @@ fewwwh/
 
 ### What we learned
 
-**1. Virtual Environments**
+- How to organise a Python project.
+- Why we separate application logic into different files.
+- What Python packages are.
+- Why project structure matters as applications grow.
 
-Created an isolated Python environment for the project.
+## Step 2: Creating a virtual environment
 
 Command:
 
@@ -46,63 +63,145 @@ Command:
 python -m venv venv
 ```
 
-Activated it on Windows:
+Activating the environment:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-Why?
+### What is a virtual environment?
 
-- Keeps project dependencies isolated.
-- Prevents conflicts between different Python projects.
-- Makes dependency management easier.
+A virtual environment creates an isolated Python environment for a particular project.
 
-**2. Environment Variables**
+It allows us to install dependencies without affecting other Python projects on the computer.
 
-Created a `.env` file to store sensitive information such as API keys and database credentials.
+## Step 3: Installing dependencies
 
-Example:
+Command:
 
-```env
-GEMINI_API_KEY=your_api_key
-DATABASE_URL=your_database_url
+```powershell
+pip install google-genai python-dotenv psycopg[binary]
 ```
 
-We used `python-dotenv` to load these values.
+Saving dependencies:
 
-**3. Git Ignore**
+```powershell
+pip freeze > requirements.txt
+```
 
-Created `.gitignore`:
+Installing dependencies later:
+
+```powershell
+pip install -r requirements.txt
+```
+
+### What we learned
+
+- Installing Python packages using pip.
+- Managing project dependencies.
+- Using requirements.txt to reproduce the development environment.
+
+---
+
+# 3. Environment Variables and API Security
+
+## Step 4: Creating the .env file
+
+We created a `.env` file in the project root.
+
+```env
+GEMINI_API_KEY=your_api_key_here
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=Fewwh_db
+DB_USER=postgres
+DB_PASSWORD=your_database_password
+```
+
+Never upload actual API keys or database passwords to GitHub.
+
+## Step 5: Understanding .gitignore
+
+We created a `.gitignore` file.
 
 ```gitignore
 .env
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.DS_Store
 ```
 
-Learned why API keys, virtual environments and generated Python files should not be uploaded to GitHub.
+### What we learned
+
+- What environment variables are.
+- Why API keys must remain private.
+- How Python reads environment variables.
+- How Git ignores files and folders.
 
 ---
 
-## Stage 2 – Gemini API Integration
+# 4. Gemini API Integration
 
-### Objective
+## Step 6: Understanding the Gemini API
 
-Connect Fewwh to Google's Gemini API to generate AI responses.
+We wanted Fewwh to communicate with a Large Language Model.
 
-### Libraries
+A Large Language Model (LLM) is an AI model trained to understand and generate human language.
+
+We used Google's Gemini API to connect our Python application to a Gemini model.
+
+### Basic concept
+
+```text
+User Input
+    |
+    v
+Python Application
+    |
+    v
+Gemini API
+    |
+    v
+Gemini Model
+    |
+    v
+Generated Response
+    |
+    v
+User
+```
+
+## Step 7: First Gemini connection
+
+The basic idea was to send a message to Gemini and receive its response.
 
 ```python
 from google import genai
+
+client = genai.Client(api_key="YOUR_API_KEY")
+
+response = client.models.generate_content(
+    model="gemini-3.5-flash-lite",
+    contents="Hello, who are you?"
+)
+
+print(response.text)
 ```
 
-We used the Google GenAI Python SDK to communicate with Gemini.
+**What we learned:**
 
-### API Configuration
+- Creating an API client.
+- Sending prompts to an LLM.
+- Understanding model names.
+- Receiving generated text.
+- Understanding API requests and responses.
 
-We loaded the API key from the environment:
+## Step 8: Improving API security
+
+Instead of writing the API key directly inside Python code, we moved it into `.env`.
+
+Our `config.py` handles configuration.
 
 ```python
 import os
@@ -113,553 +212,321 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 ```
 
-### Creating the Gemini Client
+### Explanation
 
-```python
-from google import genai
+`load_dotenv()` loads variables from the `.env` file.
 
-client = genai.Client(
-    api_key=GEMINI_API_KEY
-)
-```
+`os.getenv()` retrieves the requested environment variable.
 
-### What we learned
+This makes the application more secure and easier to configure.
 
-- What an API is.
-- How an application communicates with an external AI model.
-- What an API key does.
-- How to initialise an LLM client.
-- How model selection works.
-- Why models can have availability and rate-limit restrictions.
+---
 
-### Model Selection
+# 5. Building the First Conversational Assistant
 
-We initially explored available Gemini models using:
+## Step 9: Creating agent.py
+
+Initially, we needed a function that could accept a user message and return an AI-generated response.
 
 ```python
 from google import genai
 from app.config import GEMINI_API_KEY
 
-client = genai.Client(
-    api_key=GEMINI_API_KEY
-)
+client = genai.Client(api_key=GEMINI_API_KEY)
 
-for model in client.models.list():
-    print(model.name)
-```
-
-We encountered model availability errors and changed to the model recommended by Google's error response.
-
-Current model configuration:
-
-```python
-MODEL = "gemini-3.5-flash-lite"
-```
-
----
-
-## Stage 3 – Building the AI Agent
-
-### Objective
-
-Create a basic conversational AI assistant.
-
-### Conversation Implementation
-
-We created a chat session using Gemini:
-
-```python
-chat = client.chats.create(
-    model=MODEL
-)
-```
-
-Created a function to generate responses:
-
-```python
 def get_response(user_message):
 
-    response = chat.send_message(user_message)
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=user_message
+    )
 
     return response.text
 ```
 
 ### What we learned
 
-**1. LLM**
+- Creating reusable functions.
+- Passing arguments to functions.
+- Returning values.
+- Separating AI logic from the main application.
+- Connecting Python with an LLM.
 
-A Large Language Model is an AI model trained to understand and generate human language.
+## Step 10: Creating main.py
 
-**2. Chat Session**
+We needed a way for users to interact with Fewwh through the terminal.
 
-A chat session allows us to maintain conversation context across multiple messages.
+```python
+from app.agent import get_response
 
-**3. Function**
+def main():
 
-We created `get_response()` to separate AI response generation from the rest of the application.
+    print("==============================")
+    print("          FEWWH AI")
+    print("   Your Personal AI Assistant")
+    print("==============================")
 
-**4. Conversation History**
+    while True:
 
-Tested whether Fewwh could remember information within an active conversation.
+        user_message = input("\nYou: ")
 
-Example:
+        if user_message.lower() == "exit":
+            print("Fewwh: Goodbye!")
+            break
 
-```text
-You: My name is Sakthi.
+        response = get_response(user_message)
 
-Fewwh: Hello Sakthi!
+        print(f"\nFewwh: {response}")
 
-You: Say my name.
 
-Fewwh: Sakthi!
+if __name__ == "__main__":
+    main()
 ```
 
-Learned the difference between a single API request and a conversation maintained through a chat session.
+### What we learned
+
+- Taking user input using `input()`.
+- Using while loops.
+- Using conditional statements.
+- Calling functions from other Python files.
+- Understanding the `__name__ == "__main__"` condition.
+- Building a basic command-line application.
+
+## Step 11: Running the application
+
+Command:
+
+```powershell
+python -m app.main
+```
+
+Example interaction:
+
+```text
+==============================
+          FEWWH AI
+   Your Personal AI Assistant
+==============================
+
+You: who are you?
+
+Fewwh: I'm Fewwh, your personal AI assistant!
+
+You: exit
+
+Fewwh: Goodbye!
+```
+
+At this point, we had successfully built our first working AI assistant.
 
 ---
 
-## Stage 4 – System Instructions and Agent Identity
+# 6. Improving Fewwh's Responses
 
-### Objective
+## Step 12: Giving Fewwh a personality
 
-Give Fewwh its own identity, purpose and behaviour.
+We wanted Fewwh to behave like a personal life-management assistant rather than a generic chatbot.
 
-### System Instructions
+We introduced instructions describing its role and purpose.
 
-We introduced:
-
-```python
-from google.genai import types
-```
-
-Defined the system instruction:
+Example:
 
 ```python
 SYSTEM_INSTRUCTION = """
 You are Fewwh, a personal AI assistant.
 
-Your purpose is to help users manage their everyday lives
-and solve practical problems.
+Your purpose is to help users manage their everyday lives.
 
-Your responsibilities include:
-1. Helping users organise their tasks.
-2. Helping manage schedules and routines.
-3. Providing useful suggestions.
-4. Helping users make informed decisions.
-5. Communicating naturally and clearly.
+You should:
 
-Behaviour rules:
-- Be friendly and conversational.
-- Keep responses clear and practical.
-- Understand the user's context before responding.
-- Ask questions when important information is missing.
-- Never claim to have completed an action unless you actually have.
-- Be honest about your limitations.
+1. Understand the user's needs.
+2. Help organise tasks.
+3. Suggest practical solutions.
+4. Help users prioritise their responsibilities.
+5. Communicate naturally and clearly.
+
+Be supportive, practical and concise.
 """
-```
-
-Passed the instructions when creating the chat:
-
-```python
-chat = client.chats.create(
-    model=MODEL,
-    config=types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION
-    )
-)
 ```
 
 ### What we learned
 
 - What system instructions are.
+- How prompts influence LLM responses.
+- The difference between a generic chatbot and a specialised assistant.
 - How to define an AI assistant's role.
-- How to control an LLM's behaviour.
-- The difference between user messages and system instructions.
-- Why an AI assistant needs clearly defined responsibilities.
-
-Tested Fewwh with questions such as:
-
-```text
-Who are you?
-
-What can you help me with?
-
-I have too many tasks and don't know where to start.
-```
-
-Fewwh successfully responded according to its defined role.
 
 ---
 
-## Stage 5 – PostgreSQL Database Setup
+# 7. Understanding API Errors
 
-### Objective
+During development, we encountered API errors.
 
-Introduce permanent data storage for Fewwh.
+### Error 1: 503 UNAVAILABLE
 
-Until this stage, conversation context existed within the active chat session.
+The model was temporarily unavailable because of high demand.
 
-We needed a database to store information beyond the current session.
+What we learned:
 
-### Technology Selection
+- API services can experience temporary failures.
+- An application should eventually handle errors gracefully.
+- We should not assume every API request succeeds.
 
-| Technology | Purpose |
-|---|---|
-| PostgreSQL | Relational database |
-| pgAdmin 4 | Database management interface |
-| SQLAlchemy | Python ORM |
-| Psycopg | PostgreSQL driver |
-| python-dotenv | Environment variable management |
+### Error 2: 404 NOT_FOUND
 
-### Database Creation
+The selected model was no longer available to new users.
 
-Installed PostgreSQL and registered the local server through pgAdmin.
+We inspected the available models using the Gemini API and selected a supported model.
 
-Created a database:
+Example model-listing code:
+
+```python
+from google import genai
+from app.config import GEMINI_API_KEY
+
+client = genai.Client(api_key=GEMINI_API_KEY)
+
+for model in client.models.list():
+    print(model.name)
+```
+
+### What we learned
+
+- How to inspect available models.
+- Why model names matter.
+- How to troubleshoot API errors.
+- Why applications should be designed to handle changing external services.
+
+---
+
+# 8. PostgreSQL Integration
+
+## Step 13: Why we needed a database
+
+Until this stage, Fewwh could communicate with the user, but it did not have a proper persistent database for storing user information.
+
+We decided to use PostgreSQL.
+
+### What is PostgreSQL?
+
+PostgreSQL is a relational database management system.
+
+It allows applications to store, organise, retrieve and manage structured information.
+
+We chose PostgreSQL because Fewwh will eventually need to manage:
+
+- User profiles.
+- Personal information.
+- Tasks.
+- Reminders.
+- Preferences.
+- Conversation history.
+
+## Step 14: Creating the database
+
+We installed and opened pgAdmin.
+
+We connected our local PostgreSQL server and created a database named:
+
+```text
+Fewwh_db
+```
+
+### Database hierarchy
+
+```text
+PostgreSQL Server
+       |
+       v
+   Fewwh_db
+       |
+       v
+     public
+       |
+       v
+     Tables
+       |
+       v
+     users
+```
+
+### What we learned
+
+- What a database is.
+- What a database server is.
+- What schemas are.
+- What tables are.
+- How databases organise information.
+
+## Step 15: Creating the users table
+
+We created a table named `users`.
+
+SQL:
 
 ```sql
-CREATE DATABASE fewwh_db;
+CREATE TABLE users (
+
+    id SERIAL PRIMARY KEY,
+
+    name VARCHAR(100) NOT NULL,
+
+    email VARCHAR(150) UNIQUE NOT NULL,
+
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+
+);
 ```
 
-Database name:
+### Understanding the table structure
 
-```text
-fewwh_db
+| Column | Data type | Purpose |
+|---|---|---|
+| id | SERIAL | Automatically generated identifier |
+| name | VARCHAR(100) | Stores the user's name |
+| email | VARCHAR(150) | Stores the user's email |
+| created_at | TIMESTAMPTZ | Stores the creation timestamp |
+
+### Database constraints we learned
+
+**PRIMARY KEY**
+
+Uniquely identifies each record in the table.
+
+**UNIQUE**
+
+Prevents duplicate values in the specified column.
+
+**NOT NULL**
+
+Prevents a column from storing a NULL value.
+
+**DEFAULT**
+
+Provides a value automatically when one is not supplied.
+
+**SERIAL**
+
+Automatically generates integer values using a sequence.
+
+## Step 16: Inserting user information
+
+We inserted a sample user into the database.
+
+```sql
+INSERT INTO users (name, email)
+VALUES ('Sakthi', 'sakthi@example.com');
 ```
 
-### What we learned
+## Step 17: Retrieving user information
 
-- What a relational database is.
-- What a database server does.
-- What a database contains.
-- How pgAdmin connects to PostgreSQL.
-- Difference between a database and a table.
-- Basic SQL database creation.
+We used:
 
----
-
-## Stage 6 – Connecting Python to PostgreSQL
-
-### Objective
-
-Allow Fewwh's Python application to communicate with PostgreSQL.
-
-### Installing Dependencies
-
-```powershell
-pip install sqlalchemy "psycopg[binary]" python-dotenv
+```sql
+SELECT * FROM users;
 ```
 
-### Database Configuration
-
-Stored the database URL in `.env`:
-
-```env
-DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/fewwh_db
-```
-
-The password should remain private.
-
-### Creating database.py
-
-```python
-import os
-
-from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
-
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-if not DATABASE_URL:
-    raise ValueError("DATABASE_URL is missing from .env")
-
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True
-)
-
-
-def test_connection():
-
-    try:
-        with engine.connect() as connection:
-
-            result = connection.execute(
-                text("SELECT version()")
-            )
-
-            print("PostgreSQL connected successfully!")
-            print(result.fetchone()[0])
-
-    except Exception as error:
-        print("Database connection failed!")
-        print(error)
-
-
-if __name__ == "__main__":
-    test_connection()
-```
-
-### Running the Connection Test
-
-```powershell
-python -m app.database
-```
-
-Successful output:
-
-```text
-PostgreSQL connected successfully!
-PostgreSQL 19.0 ...
-```
-
-### What we learned
-
-- What a database connection is.
-- How connection URLs work.
-- What SQLAlchemy is.
-- What a database engine does.
-- What `engine.connect()` does.
-- How to execute a basic SQL query using Python.
-- How to test database connectivity.
-
----
-
-## Stage 7 – SQLAlchemy Models
-
-### Objective
-
-Define database table structures using Python classes.
-
-Created:
-
-```text
-app/models.py
-```
-
-### Model Implementation
-
-```python
-from sqlalchemy import Column, Integer, String, DateTime
-from sqlalchemy.orm import declarative_base
-from sqlalchemy.sql import func
-
-Base = declarative_base()
-
-
-class User(Base):
-
-    __tablename__ = "users"
-
-    id = Column(
-        Integer,
-        primary_key=True,
-        index=True
-    )
-
-    name = Column(
-        String(100),
-        nullable=False
-    )
-
-    email = Column(
-        String(150),
-        unique=True,
-        nullable=True
-    )
-
-    created_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
-```
-
-### What we learned
-
-**1. ORM**
-
-ORM stands for Object Relational Mapper.
-
-It allows us to represent database tables using Python classes.
-
-**2. Declarative Base**
-
-```python
-Base = declarative_base()
-```
-
-Creates the base class used by SQLAlchemy models.
-
-**3. Model Class**
-
-```python
-class User(Base):
-```
-
-Defines a database model.
-
-**4. Table Name**
-
-```python
-__tablename__ = "users"
-```
-
-Specifies the corresponding PostgreSQL table name.
-
-**5. Primary Key**
-
-```python
-primary_key=True
-```
-
-Uniquely identifies each record.
-
-**6. Nullable**
-
-```python
-nullable=False
-```
-
-Prevents a column from containing NULL values.
-
-**7. Unique Constraint**
-
-```python
-unique=True
-```
-
-Prevents duplicate non-NULL email values.
-
-**8. Default Timestamp**
-
-```python
-server_default=func.now()
-```
-
-Uses the database's current timestamp when a record is inserted.
-
-### Important Concept
-
-A SQLAlchemy model defines the table structure in Python.
-
-It does not automatically create the actual PostgreSQL table merely by defining the class.
-
-We must explicitly create the table.
-
-### Creating the Actual Table
-
-Added to `database.py`:
-
-```python
-from app.models import Base
-
-Base.metadata.create_all(bind=engine)
-
-print("Database tables created successfully!")
-```
-
-Executed:
-
-```powershell
-python -m app.database
-```
-
-Verified the resulting `users` table in pgAdmin.
-
----
-
-## Stage 8 – First Database Operation: INSERT
-
-### Objective
-
-Insert user information into PostgreSQL using Python.
-
-Created:
-
-```text
-app/test_user.py
-```
-
-### Implementation
-
-```python
-from sqlalchemy.orm import Session
-
-from app.database import engine
-from app.models import User
-
-
-with Session(engine) as session:
-
-    new_user = User(
-        name="Sakthi",
-        email="sakthi@example.com"
-    )
-
-    session.add(new_user)
-
-    session.commit()
-
-    session.refresh(new_user)
-
-    print("User created successfully!")
-    print("User ID:", new_user.id)
-    print("Name:", new_user.name)
-    print("Email:", new_user.email)
-```
-
-### Understanding the Operations
-
-**1. Create a Session**
-
-```python
-with Session(engine) as session:
-```
-
-Creates a database session to manage database operations.
-
-**2. Create a Python Object**
-
-```python
-new_user = User(
-    name="Sakthi",
-    email="sakthi@example.com"
-)
-```
-
-Creates an object using our User model.
-
-At this point, the record has not been committed to the database.
-
-**3. Add the Object**
-
-```python
-session.add(new_user)
-```
-
-Adds the object to the session's pending changes.
-
-**4. Commit**
-
-```python
-session.commit()
-```
-
-Commits the transaction and saves the record to PostgreSQL.
-
-**5. Refresh**
-
-```python
-session.refresh(new_user)
-```
-
-Retrieves the latest database values, including the generated ID and timestamp.
-
-### Successful Result
-
-Verified the inserted record using pgAdmin:
+Example result:
 
 | id | name | email |
 |---|---|---|
@@ -667,83 +534,215 @@ Verified the inserted record using pgAdmin:
 
 ### What we learned
 
-- What CRUD operations are.
-- How Python objects represent database records.
-- How SQLAlchemy sessions work.
-- How `session.add()` works.
-- Why `session.commit()` is required.
-- How database-generated values are retrieved.
-- How to verify inserted data using pgAdmin.
+- SQL INSERT statements.
+- SQL SELECT statements.
+- How to retrieve records.
+- How database constraints work.
+- How PostgreSQL stores structured information.
+
+## Step 18: Connecting Python to PostgreSQL
+
+We used the psycopg library to connect our Python application to PostgreSQL.
+
+Example connection:
+
+```python
+import psycopg
+
+conn = psycopg.connect(
+    host="localhost",
+    port=5432,
+    dbname="Fewwh_db",
+    user="postgres",
+    password="YOUR_DATABASE_PASSWORD"
+)
+
+print("PostgreSQL connected successfully!")
+
+conn.close()
+```
+
+In the actual application, database credentials should be loaded from `.env`, not hardcoded.
+
+### What we learned
+
+- Connecting Python to a database.
+- Understanding database connection parameters.
+- Opening and closing database connections.
+- The role of database drivers.
 
 ---
 
-# 3. Current Development Status
+# 9. Testing PostgreSQL Connection
 
-| Feature | Status |
+We created a separate module to test the database connection.
+
+Command:
+
+```powershell
+python -m app.database
+```
+
+Our terminal confirmed:
+
+```text
+PostgreSQL connected successfully!
+PostgreSQL 19.0 on x86_64-windows
+```
+
+This confirmed that our Python application could communicate with the PostgreSQL server.
+
+---
+
+# 10. Git and GitHub
+
+## Step 19: Understanding Git
+
+Git is a version control system.
+
+It helps developers track changes to their code over time.
+
+We used Git to maintain the development history of Fewwh.
+
+## Step 20: Initialising Git
+
+```bash
+git init
+```
+
+This initialises a Git repository inside the project directory.
+
+## Step 21: Adding project files
+
+```bash
+git add .
+```
+
+This stages the project files for a commit.
+
+## Step 22: Creating our first commit
+
+```bash
+git commit -m "Initial commit: Fewwh AI project setup"
+```
+
+A commit records a snapshot of the staged changes.
+
+## Step 23: Connecting GitHub
+
+```bash
+git branch -M main
+```
+
+```bash
+git remote add origin YOUR_GITHUB_REPOSITORY_URL
+```
+
+## Step 24: Uploading the project
+
+```bash
+git push -u origin main
+```
+
+Our project was successfully uploaded to GitHub.
+
+Repository: **Fewwh-AI**
+
+---
+
+# 11. Current Project Status
+
+At this stage, Fewwh has:
+
+- A structured Python project.
+- A configured Python virtual environment.
+- Gemini API integration.
+- A basic conversational AI assistant.
+- Customised assistant instructions.
+- PostgreSQL database setup.
+- A users table.
+- Tested database connectivity.
+- Git version control.
+- A GitHub repository.
+
+## 12. What We Have Learned So Far
+
+| Area | Concepts |
 |---|---|
-| Python project setup | Completed |
-| Gemini API integration | Completed |
-| Basic AI conversation | Completed |
-| Conversation history within session | Completed |
-| System instructions | Completed |
-| Fewwh identity | Completed |
-| PostgreSQL installation | Completed |
-| Database creation | Completed |
-| Python-PostgreSQL connection | Completed |
-| SQLAlchemy models | Completed |
-| Users table creation | Completed |
-| First user insertion | Completed |
-| SELECT operation through Python | Pending |
-| UPDATE operation | Pending |
-| DELETE operation | Pending |
-| Persistent conversation history | Pending |
-| Long-term memory | Pending |
-| Task management | Pending |
-| Scheduling and reminders | Pending |
-| AI tool execution | Pending |
+| Python | Functions, loops, conditions, modules |
+| Project structure | Packages, folders, file organisation |
+| Environment | Virtual environments, pip, requirements |
+| API integration | API clients, prompts, responses |
+| Generative AI | LLMs, system instructions, model selection |
+| Error handling | API errors, unavailable models |
+| PostgreSQL | Databases, schemas, tables |
+| SQL | CREATE, INSERT, SELECT |
+| Database design | Primary key, UNIQUE, NOT NULL, DEFAULT |
+| Python database integration | Psycopg, database connections |
+| Git | Initialisation, staging, commits |
+| GitHub | Remote repositories, pushing code |
 
 ---
 
-# 4. Planned Future Development
+# 13. Future Development Roadmap
 
 The following features are planned, not yet implemented.
 
-### Database and Memory
-- Retrieve user information.
-- Store conversation history permanently.
-- Extract useful information from conversations.
-- Build long-term memory.
-- Retrieve relevant memories when needed.
-- Explore embeddings and pgvector.
+### Phase 1: Persistent User Memory
 
-### Personal Life Management
-- Task creation and tracking.
+- Store user information in PostgreSQL.
+- Retrieve user details when needed.
+- Allow Fewwh to remember important information across sessions.
+
+### Phase 2: Task Management
+
+- Create tasks.
+- Update tasks.
+- Delete tasks.
+- Track completed and pending tasks.
+- Set priorities and deadlines.
+
+### Phase 3: Personal Life Management
+
 - Daily planning.
-- Scheduling and reminders.
-- User preferences.
-- Context-aware suggestions.
+- Routine management.
+- Reminder management.
+- Schedule organisation.
+- Personalised recommendations.
 
-### AI Agent Capabilities
-- Tool execution.
-- External API integrations.
-- Multi-step task workflows.
-- Human confirmation for important actions.
-- Error handling and fallback mechanisms.
+### Phase 4: AI Agent Capabilities
+
+- Tool calling.
+- Planning.
+- Multi-step task execution.
+- Decision-making.
+- Human approval for important actions.
+
+### Phase 5: User Interface
+
+- Build a proper web interface.
+- Connect the frontend to the Python backend.
+- Make Fewwh accessible beyond the terminal.
 
 ---
 
-# 5. Development Philosophy
+# 14. Development Philosophy
 
-Fewwh is being developed incrementally.
+This project is being built through practical learning.
 
-The focus is not simply to make an AI chatbot work, but to understand how the individual components of a real-world AI product work together.
+Instead of simply following tutorials, the goal is to understand every component, write the code, encounter problems, debug them and improve the implementation.
 
-Each stage involves:
+Every development stage will be documented with:
 
-1. Understanding the concept.
-2. Implementing it using Python.
-3. Testing the implementation.
-4. Understanding the errors and fixing them.
-5. Documenting what was learned.
+1. The original code.
+2. The improved code.
+3. The reason for each improvement.
+4. The concepts learned.
+5. The errors encountered.
+6. The final working implementation.
 
-**Current milestone:** Successfully connected a Gemini-powered AI assistant to PostgreSQL and created its first user record.
+**The goal is not just to build an AI chatbot. The goal is to understand how to engineer a useful AI agent from the ground up.**
+
+---
+
+*Fewwh AI – Learning, building and improving one step at a time.*
