@@ -1,7 +1,7 @@
 from google import genai
 from google.genai import types
 from app.config import GEMINI_API_KEY
-
+from app.memory_service import get_user_memories
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 MODEL = "gemini-3.5-flash-lite"
@@ -39,5 +39,31 @@ chat = client.chats.create(
 def get_response(user_message):
 
     response = chat.send_message(user_message)
+
+    return response.text
+def get_response_with_memory(user_id, user_message):
+
+    # Retrieve user's memories
+    memories = get_user_memories(user_id)
+
+    # Convert memories into readable context
+    memory_context = ""
+
+    for memory in memories:
+        memory_context += f"- {memory['category']}: {memory['content']}\n"
+
+    # Combine memories with the user's message
+    prompt = f"""
+    Relevant information about the user:
+    {memory_context}
+
+    User message:
+    {user_message}
+
+    Use the stored information when relevant.
+    If the memories don't contain the answer, don't invent information.
+    """
+
+    response = chat.send_message(prompt)
 
     return response.text

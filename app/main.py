@@ -1,5 +1,6 @@
-from app.agent import get_response
+from app.agent import get_response_with_memory
 
+from app.process_memory import process_memory
 
 def main():
 
@@ -16,11 +17,11 @@ def main():
             print("Fewwh: Goodbye!")
             break
 
-        response = get_response(user_message)
+        response = get_response_with_memory(3,user_message)
 
         print("\nFewwh:", response)
         print()
-
+        process_memory(user_id=3,user_message=user_message)
 
 if __name__ == "__main__":
     main()
